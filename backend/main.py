@@ -10,6 +10,7 @@ from pathlib import Path
 import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -137,6 +138,14 @@ async def images(
         "page": page,
         "results": [to_card(p) for p in data.get("results", [])],
     }
+
+
+@app.get("/", include_in_schema=False)
+async def home():
+    """On Vercel every request without a matching public/ file reaches this function, and the CDN
+    serves public/index.html at /index.html but not at /. Redirecting works in both places: locally
+    StaticFiles serves /index.html too."""
+    return RedirectResponse("/index.html", status_code=307)
 
 
 # Locally, serve the frontend from the same origin (mounted last so /api routes win). On Vercel the
