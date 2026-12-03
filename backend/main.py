@@ -145,3 +145,13 @@ if FRONTEND_DIR.is_dir():
     app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
 else:
     print(f"Frontend folder not found at {FRONTEND_DIR}; serving the API only.")
+
+
+@app.get("/api/_bundle")  # TEMPORARY: shows which folders Vercel bundled (no env or secrets)
+async def _bundle():
+    here = Path(__file__).resolve()
+    def ls(p):
+        try: return sorted(x.name for x in p.iterdir())[:60]
+        except Exception as e: return str(e)
+    return {"file": str(here), "cwd": os.getcwd(), "backend": ls(here.parent),
+            "root": ls(here.parent.parent), "cwd_ls": ls(Path.cwd())}
