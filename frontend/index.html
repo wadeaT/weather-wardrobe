@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Weather Outfit Ideas</title>
+  <link rel="stylesheet" href="styles.css?v=3" />
+</head>
+<body>
+  <header class="site-header">
+    <h1>Weather Outfit Ideas</h1>
+    <p class="tagline">What to wear today, based on the weather in your city and your style.</p>
+  </header>
+
+  <main>
+    <form id="search-form" class="search" novalidate>
+      <div class="field">
+        <label for="city">City</label>
+        <input id="city" name="city" type="text" placeholder="e.g. Lisbon" autocomplete="off" maxlength="100"
+               aria-describedby="city-error" />
+        <p id="city-error" class="field-error" role="alert"></p>
+      </div>
+
+      <div class="field field-wide">
+        <label for="style">Your style</label>
+        <textarea id="style" name="style" rows="3" maxlength="500"
+                  placeholder="e.g. black, casual, breathable — or business minimal, warm earth tones"
+                  aria-describedby="style-hint style-error"></textarea>
+        <p id="style-hint" class="hint">Colours, styles or fabrics you like. AI combines them with today's weather. <span id="style-count">0</span>/500</p>
+        <p id="style-error" class="field-error" role="alert"></p>
+      </div>
+
+      <button id="submit" type="submit">Get outfit ideas</button>
+    </form>
+
+    <section id="weather" class="weather" aria-live="polite">
+      <p class="empty">Enter a city and your style to get outfit ideas.</p>
+    </section>
+
+    <section aria-labelledby="feed-title">
+      <h2 id="feed-title" class="feed-title" hidden>Outfit ideas</h2>
+      <div id="interpretation" class="interpretation" aria-live="polite" hidden></div>
+      <div id="feed" class="feed" aria-live="polite"></div>
+      <div id="feed-status" class="feed-status"></div>
+      <button id="load-more" class="secondary" type="button" hidden>Load more</button>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>
+    (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)
+    · Photos from <a href="https://unsplash.com/?utm_source=city_weather_feed&utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>
+  </footer>
+
+  <script src="app.js?v=3"></script>
+</body>
+</html>
