@@ -1,4 +1,4 @@
-// City Weather & Images — vanilla JS frontend.
+// Weather Outfit Ideas — vanilla JS frontend.
 // Open-Meteo (no key) is called directly. The AI interpretation (/api/interpret) and
 // Unsplash (/api/images) go through our backend so their keys stay on the server.
 

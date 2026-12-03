@@ -9,20 +9,79 @@ The results are always clothing: the weather decides the kind of garments (coat,
 summer pieces), and your words set the colour and style. "Orange" means orange clothes, not the fruit.
 
 **Everything can run for free:** Open-Meteo needs no key, Unsplash and Gemini have free keys, and
-without any AI key the app still works using keywords from your description.
+without an AI key the app still works using simple weather rules and your style words.
 
+## Two ways to use it
+
+### Option 1: open the deployed site (no installation)
+
+Open the Vercel URL for this project, e.g. `https://<your-project>.vercel.app`.
+
+If the site is down or shows an error, use Option 2.
+
+### Option 2: run it on your own computer
+
+You need Python 3.10+ and an Unsplash access key (free). A Gemini key is optional but recommended
+(also free). See [API keys](#api-keys) for how to get them.
+
+Run these commands in PowerShell:
+
+```powershell
+git clone https://github.com/wadeaT/weather-wardrobe.git
+cd weather-wardrobe
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+copy backend\.env.example backend\.env
 ```
-frontend/            Plain HTML, CSS, vanilla JS (no frameworks)
-  index.html
-  styles.css
-  app.js
-backend/             Small FastAPI server
-  main.py            Serves frontend/, /api/interpret and /api/images
-  interpret.py       AI call (Gemini or Claude), response validation, keyword fallback
-  test_main.py       Unsplash proxy tests (Unsplash mocked)
-  test_interpret.py  AI interpretation tests (Gemini and Claude mocked)
-  .env.example       Template for your API keys
+
+Open `backend\.env` in a text editor, paste your keys over the `your_..._here` placeholders, and
+save. Then start the server:
+
+```powershell
+uvicorn app:app --reload --port 8000
 ```
+
+Open http://localhost:8000. The server reads `backend\.env` only when it starts, so restart it after
+changing keys.
+
+## API keys
+
+| Key | Needed for | Cost | Where to get it |
+|---|---|---|---|
+| `UNSPLASH_ACCESS_KEY` | Photos (required) | Free | https://unsplash.com/developers → *New Application* → copy the **Access Key** |
+| `GEMINI_API_KEY` | AI outfit recommendations (optional) | Free tier | https://aistudio.google.com/apikey → *Create API key* |
+| `ANTHROPIC_API_KEY` | AI with Claude instead of Gemini (optional) | Paid | https://console.anthropic.com/ → *API Keys* |
+| `UNSPLASH_APP_NAME` | Attribution links (optional) | — | Your Unsplash app's name |
+
+Optional settings: `AI_PROVIDER` (`gemini` or `anthropic`), `GEMINI_MODEL` (default
+`gemini-3.5-flash-lite`), `ANTHROPIC_MODEL` (default `claude-opus-5-5`). If `AI_PROVIDER` isn't set,
+the app uses Gemini when its key is set, otherwise Claude, otherwise the keyword fallback.
+
+Keys stay on the server: locally in `backend/.env` (git-ignored), on Vercel in the project's
+environment variables. The browser only talks to this app's own `/api/...` endpoints, and no key
+appears in any frontend file or API response.
+
+## Deploying to Vercel
+
+The repository is set up for Vercel's Python runtime:
+
+- `app.py` (repo root) is the entrypoint Vercel looks for. It loads the FastAPI app from `backend/`.
+- `requirements.txt` (repo root) lists the runtime dependencies Vercel installs.
+- `public/` holds the frontend. Vercel serves it from its CDN, and the FastAPI function handles
+  `/api/...`. Locally, the same FastAPI app serves `public/` itself.
+
+Steps:
+
+1. In Vercel, *Add New → Project* and import the GitHub repository. Leave **Root Directory** as the
+   repository root (empty) and let Vercel detect the framework.
+2. In *Settings → Environment Variables*, add `UNSPLASH_ACCESS_KEY` and `GEMINI_API_KEY` (and
+   optionally `UNSPLASH_APP_NAME`). The local `.env` file is not uploaded, so this step is required.
+3. Redeploy (*Deployments → ⋯ → Redeploy*). Environment variable changes only apply to new
+   deployments.
+
+If something fails, open *Deployments → your deployment → Logs* in Vercel. Python errors from the
+function show up there.
 
 ## How it works
 
@@ -42,51 +101,33 @@ backend/             Small FastAPI server
 Every query sent to Unsplash contains a clothing word (the server adds "outfit" if it's missing). If
 a query finds nothing, the server retries with fewer words, keeping a clothing word.
 
-   Which AI is used: set `AI_PROVIDER=gemini` or `AI_PROVIDER=anthropic` in `.env`. If you leave it
-   unset, the server uses Gemini when `GEMINI_API_KEY` is set, otherwise Claude when
-   `ANTHROPIC_API_KEY` is set, otherwise the keyword fallback. Default models:
-   `gemini-3.5-flash-lite` (free tier) and `claude-opus-5-5`; override with `GEMINI_MODEL` /
-   `ANTHROPIC_MODEL`.
-4. The browser shows the summary and the exact query above the feed, then loads photos from
-   `GET /api/images?query=…`, which the server forwards to Unsplash.
-
 **If the AI step fails** (no key, network error, rate limit, refusal, or malformed output), the server
 builds the query from simple weather rules (for example 24°C or more → "summer", rain likely →
 "raincoat", below 10°C → "coat") plus your first few style words, and the page tells you it's
 using keywords instead. Weather and photos keep working.
 
-## Keeping keys secret
+## Project layout
 
-All keys live only in `backend/.env`, which is git-ignored. The browser talks to our own server,
-and the server adds the Unsplash, Gemini or Anthropic key when it calls those services. No key
-appears in any frontend file or API response. Placeholder values from `.env.example` are treated
-as "not set".
-
-## Run it locally
-
-Requirements: Python 3.10+, plus:
-- **Unsplash access key (required for photos, free):** https://unsplash.com/developers → *New Application* → copy the **Access Key**
-- **Gemini API key (optional, free tier):** https://aistudio.google.com/apikey → *Create API key*
-- Or an Anthropic API key (optional, paid): https://console.anthropic.com/ → *API Keys*
-
-Run these commands in PowerShell from the project folder:
-
-```powershell
-cd backend
-python -m venv .venv                       # skip if .venv already exists
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-copy .env.example .env                     # then edit .env and paste your keys
-uvicorn main:app --reload --port 8000
 ```
-
-Open http://localhost:8000.
+app.py               Vercel entrypoint (re-exports the FastAPI app from backend/)
+requirements.txt     Runtime dependencies (used by Vercel and locally)
+requirements-dev.txt Adds pytest for running the tests
+public/              Frontend: plain HTML, CSS, vanilla JS (no frameworks)
+  index.html
+  styles.css
+  app.js
+backend/             FastAPI server
+  main.py            /api/interpret and /api/images (and serves public/ locally)
+  interpret.py       AI call (Gemini or Claude), response validation, keyword fallback
+  test_main.py       Unsplash proxy tests (Unsplash mocked)
+  test_interpret.py  AI interpretation tests (Gemini and Claude mocked)
+  .env.example       Template for your API keys
+```
 
 ## Run the tests
 
 ```powershell
-cd backend
-.\.venv\Scripts\python.exe -m pytest -q
+python -m pytest backend -q
 ```
 
 The tests mock Gemini, Claude and Unsplash, so they need no keys or network.
@@ -99,13 +140,13 @@ The tests mock Gemini, Claude and Unsplash, so they need no keys or network.
 - **Unsplash**: search via `/search/photos`, called only from the server.
   - Images are hotlinked from the returned `urls` (no re-hosting).
   - Every card credits the photographer and Unsplash, with links that carry
-    `utm_source=<your app name>&utm_medium=referral`. Set `UNSPLASH_APP_NAME` in `.env` to your
-    Unsplash app's name.
+    `utm_source=<your app name>&utm_medium=referral`. Set `UNSPLASH_APP_NAME` to your Unsplash
+    app's name.
   - Demo apps are limited to 50 requests/hour. When the limit is hit, the app says so.
 - **Gemini**: one short request per search, with JSON-schema output and minimal thinking. On the
-  free tier, Google may use your prompts (the description, city and weather line) to improve its
-  products, and requests are rate-limited per day. When the limit is hit, the app falls back to
-  keywords.
+  free tier, Google may use your prompts (the style description, city and weather details) to
+  improve its products, and requests are rate-limited per day. When the limit is hit, the app
+  falls back to keywords.
 - **Claude**: one short request per search, with low effort and structured JSON output. A
   server-side fallback model is enabled in case a request is declined.
 

@@ -1,6 +1,7 @@
-"""Minimal backend: serves the frontend and proxies Unsplash so the access key stays server-side.
+"""Minimal backend: AI outfit interpretation and an Unsplash proxy, so API keys stay server-side.
 
 Weather and geocoding (Open-Meteo) need no key, so the browser calls them directly.
+Locally this app also serves the frontend from public/. On Vercel, public/ is served by the CDN.
 """
 
 import os
@@ -18,7 +19,8 @@ from interpret import ensure_outfit, env_key, interpret  # noqa: E402  (needs en
 
 UNSPLASH_API_URL = os.getenv("UNSPLASH_API_URL", "https://api.unsplash.com")
 APP_NAME = os.getenv("UNSPLASH_APP_NAME", "city_weather_feed")  # used for utm attribution links
-FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "public"
+ON_VERCEL = bool(os.getenv("VERCEL"))  # Vercel sets VERCEL=1 in its build and runtime environment
 
 app = FastAPI(title="Weather Outfit Ideas")
 
@@ -137,5 +139,8 @@ async def images(
     }
 
 
-# Serve the frontend from the same origin (must be mounted last so /api routes win).
-app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+# Locally, serve the frontend from the same origin (mounted last so /api routes win). On Vercel the
+# CDN serves public/ and Vercel's docs say not to mount it; skipping it also avoids a startup crash
+# if the folder isn't in the function bundle.
+if not ON_VERCEL and FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
