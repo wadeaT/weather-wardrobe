@@ -64,17 +64,14 @@ appears in any frontend file or API response.
 
 ## Deploying to Vercel
 
-The repository is set up for Vercel's Python runtime:
-
-- `app.py` (repo root) is the entrypoint Vercel looks for. It loads the FastAPI app from `backend/`.
-- `requirements.txt` (repo root) lists the runtime dependencies Vercel installs.
-- `static/` holds the frontend. The FastAPI app serves it (at `/`) and the `/api/...` routes, both
-  on Vercel and locally, so there is one setup to get right.
+The Vercel project uses `backend` as its Root Directory. Vercel runs `backend/main.py` and bundles
+only the `backend/` folder, which is why the frontend lives in `backend/static/`. One FastAPI app
+serves both the page (at `/`) and the `/api/...` routes, on Vercel and locally.
 
 Steps:
 
-1. In Vercel, *Add New → Project* and import the GitHub repository. Leave **Root Directory** as the
-   repository root (empty) and let Vercel detect the framework.
+1. In Vercel, *Add New → Project* and import the GitHub repository. Set **Root Directory** to
+   `backend` and let Vercel detect FastAPI.
 2. In *Settings → Environment Variables*, add `UNSPLASH_ACCESS_KEY` and `GEMINI_API_KEY` (and
    optionally `UNSPLASH_APP_NAME`). The local `.env` file is not uploaded, so this step is required.
 3. Redeploy (*Deployments → ⋯ → Redeploy*). Environment variable changes only apply to new
@@ -109,15 +106,15 @@ using keywords instead. Weather and photos keep working.
 ## Project layout
 
 ```
-app.py               Vercel entrypoint (re-exports the FastAPI app from backend/)
+app.py               Lets you run `uvicorn app:app` from the repo root
 requirements.txt     Runtime dependencies (used by Vercel and locally)
 requirements-dev.txt Adds pytest for running the tests
-static/              Frontend: plain HTML, CSS, vanilla JS (no frameworks)
-  index.html
-  styles.css
-  app.js
-backend/             FastAPI server
-  main.py            /api/interpret and /api/images (and serves static/)
+backend/             FastAPI server (Vercel's Root Directory)
+  main.py            /api/interpret and /api/images, and serves static/
+  static/            Frontend: plain HTML, CSS, vanilla JS (no frameworks)
+    index.html
+    styles.css
+    app.js
   interpret.py       AI call (Gemini or Claude), response validation, keyword fallback
   test_main.py       Unsplash proxy tests (Unsplash mocked)
   test_interpret.py  AI interpretation tests (Gemini and Claude mocked)

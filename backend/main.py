@@ -19,7 +19,7 @@ from interpret import ensure_outfit, env_key, interpret  # noqa: E402  (needs en
 
 UNSPLASH_API_URL = os.getenv("UNSPLASH_API_URL", "https://api.unsplash.com")
 APP_NAME = os.getenv("UNSPLASH_APP_NAME", "city_weather_feed")  # used for utm attribution links
-FRONTEND_DIR = Path(__file__).resolve().parent.parent / "static"
+FRONTEND_DIR = Path(__file__).resolve().parent / "static"
 
 app = FastAPI(title="Weather Outfit Ideas")
 
@@ -138,20 +138,11 @@ async def images(
     }
 
 
-# Serve the frontend from the same origin (mounted last so /api routes win). This is done by FastAPI
-# rather than Vercel's public/ CDN folder, which this project's deployment did not serve.
-# vercel.json adds static/ to the function bundle; the check keeps the API up if it's ever missing.
+# Serve the frontend from the same origin (mounted last so /api routes win). static/ sits
+# inside backend/ because the Vercel project's Root Directory is backend/, and Vercel bundles only
+# that folder. The check keeps the API up if the folder is ever missing.
 if FRONTEND_DIR.is_dir():
     app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
 else:
     print(f"Frontend folder not found at {FRONTEND_DIR}; serving the API only.")
 
-
-@app.get("/api/_bundle")  # TEMPORARY: shows which folders Vercel bundled (no env or secrets)
-async def _bundle():
-    here = Path(__file__).resolve()
-    def ls(p):
-        try: return sorted(x.name for x in p.iterdir())[:60]
-        except Exception as e: return str(e)
-    return {"file": str(here), "cwd": os.getcwd(), "backend": ls(here.parent),
-            "root": ls(here.parent.parent), "cwd_ls": ls(Path.cwd())}
