@@ -68,8 +68,8 @@ The repository is set up for Vercel's Python runtime:
 
 - `app.py` (repo root) is the entrypoint Vercel looks for. It loads the FastAPI app from `backend/`.
 - `requirements.txt` (repo root) lists the runtime dependencies Vercel installs.
-- `public/` holds the frontend. Vercel serves it from its CDN, and the FastAPI function handles
-  `/api/...`. Locally, the same FastAPI app serves `public/` itself.
+- `static/` holds the frontend. The FastAPI app serves it (at `/`) and the `/api/...` routes, both
+  on Vercel and locally, so there is one setup to get right.
 
 Steps:
 
@@ -112,12 +112,12 @@ using keywords instead. Weather and photos keep working.
 app.py               Vercel entrypoint (re-exports the FastAPI app from backend/)
 requirements.txt     Runtime dependencies (used by Vercel and locally)
 requirements-dev.txt Adds pytest for running the tests
-public/              Frontend: plain HTML, CSS, vanilla JS (no frameworks)
+static/              Frontend: plain HTML, CSS, vanilla JS (no frameworks)
   index.html
   styles.css
   app.js
 backend/             FastAPI server
-  main.py            /api/interpret and /api/images (and serves public/ locally)
+  main.py            /api/interpret and /api/images (and serves static/)
   interpret.py       AI call (Gemini or Claude), response validation, keyword fallback
   test_main.py       Unsplash proxy tests (Unsplash mocked)
   test_interpret.py  AI interpretation tests (Gemini and Claude mocked)

@@ -1,7 +1,7 @@
 """Minimal backend: AI outfit interpretation and an Unsplash proxy, so API keys stay server-side.
 
 Weather and geocoding (Open-Meteo) need no key, so the browser calls them directly.
-Locally this app also serves the frontend from public/. On Vercel, public/ is served by the CDN.
+The same app also serves the frontend from static/, locally and on Vercel.
 """
 
 import os
@@ -10,7 +10,6 @@ from pathlib import Path
 import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -20,8 +19,7 @@ from interpret import ensure_outfit, env_key, interpret  # noqa: E402  (needs en
 
 UNSPLASH_API_URL = os.getenv("UNSPLASH_API_URL", "https://api.unsplash.com")
 APP_NAME = os.getenv("UNSPLASH_APP_NAME", "city_weather_feed")  # used for utm attribution links
-FRONTEND_DIR = Path(__file__).resolve().parent.parent / "public"
-ON_VERCEL = bool(os.getenv("VERCEL"))  # Vercel sets VERCEL=1 in its build and runtime environment
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "static"
 
 app = FastAPI(title="Weather Outfit Ideas")
 
@@ -140,16 +138,6 @@ async def images(
     }
 
 
-@app.get("/", include_in_schema=False)
-async def home():
-    """On Vercel every request without a matching public/ file reaches this function, and the CDN
-    serves public/index.html at /index.html but not at /. Redirecting works in both places: locally
-    StaticFiles serves /index.html too."""
-    return RedirectResponse("/index.html", status_code=307)
-
-
-# Locally, serve the frontend from the same origin (mounted last so /api routes win). On Vercel the
-# CDN serves public/ and Vercel's docs say not to mount it; skipping it also avoids a startup crash
-# if the folder isn't in the function bundle.
-if not ON_VERCEL and FRONTEND_DIR.is_dir():
-    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+# Serve the frontend from the same origin (mounted last so /api routes win). This is done by FastAPI
+# rather than Vercel's public/ CDN folder, which this project's deployment did not serve.
+app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

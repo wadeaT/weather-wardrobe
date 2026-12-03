@@ -84,12 +84,7 @@ def test_unsplash_unreachable(client, monkeypatch):
 def test_serves_frontend(client):
     res = client.get("/")
     assert res.status_code == 200 and "Weather Outfit Ideas" in res.text
-
-
-def test_root_redirects_to_index_html(client):
-    # On Vercel the CDN serves public/index.html at /index.html only, so / must redirect there.
-    res = client.get("/", follow_redirects=False)
-    assert res.status_code == 307 and res.headers["location"] == "/index.html"
+    assert client.get("/app.js").status_code == 200 and client.get("/styles.css").status_code == 200
 
 
 def test_broadens_query_when_no_results(client, monkeypatch):
