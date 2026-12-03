@@ -140,4 +140,8 @@ async def images(
 
 # Serve the frontend from the same origin (mounted last so /api routes win). This is done by FastAPI
 # rather than Vercel's public/ CDN folder, which this project's deployment did not serve.
-app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+# vercel.json adds static/ to the function bundle; the check keeps the API up if it's ever missing.
+if FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+else:
+    print(f"Frontend folder not found at {FRONTEND_DIR}; serving the API only.")
